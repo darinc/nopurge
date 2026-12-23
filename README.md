@@ -1,0 +1,42 @@
+# nopurge
+
+Print multi-colour models without purging, and let the colours bleed into each other on purpose.
+
+When an AMS changes filament, the printer normally flushes the old colour into a tower or down the chute. Turn that off and the old colour washes out into the model instead, leaving soft-edged bands. nopurge takes a single-colour model, changes colour every few layers, shows you roughly how it will look, and gives you a project to slice and print in Bambu Studio.
+
+Everything runs in your browser. Your model is never uploaded.
+
+**Status:** first version, in progress. It works with a Bambu Lab X1 Carbon, an AMS and a 0.4 mm nozzle.
+
+## How it works
+
+1. The model is cut into layers, and the filament each layer needs is estimated from its walls and infill.
+2. A colour change is placed every few layers.
+3. A bleed model predicts the colour of the plastic at every point: after a change nothing is visible for about 24 mm of filament, then the new colour takes over within another 30 mm or so.
+4. The download is a normal Bambu Studio project with the filament changes added, the prime tower off and flushing set to 0.
+
+The estimate is for the preview only. Bambu Studio does the real slicing.
+
+## How accurate is the preview?
+
+Treat it as a guide. The bleed numbers in [`src/core/bleed.ts`](src/core/bleed.ts) come from one calibration print on one X1 Carbon with two colour pairs. Other printers have different hotends and will differ.
+
+Filament use on the sample shapes and one real model lands within 2% of Bambu Studio's own slice in total, and typically within 4% per colour band.
+
+## Develop
+
+```bash
+npm install
+npm run dev
+npm test
+```
+
+`npm run check:studio -- vase --settings project.3mf` slices the result with Bambu Studio on a Mac and checks that it makes exactly the colour changes nopurge asked for. `project.3mf` is any X1 Carbon project of yours.
+
+[`reference/bleed.py`](reference/bleed.py) is the script this started as. It slices with Bambu Studio, so its preview uses the real toolpaths.
+
+## Licence
+
+MIT. No Bambu Studio code or settings are included.
+
+nopurge is not affiliated with Bambu Lab.

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.deploy/
+.wrangler/
+__pycache__/
+test-results/
+.DS_Store
+# Models people test with are usually someone else's work.
+*.3mf
+*.stl
+*.gcode
