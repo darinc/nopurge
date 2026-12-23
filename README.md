@@ -4,7 +4,7 @@ Print multi-colour models without purging, and let the colours bleed into each o
 
 When an AMS changes filament, the printer normally flushes the old colour into a tower or down the chute. Turn that off and the old colour washes out into the model instead, leaving soft-edged bands. nopurge takes a single-colour model, changes colour as it prints, shows you roughly how it will look, and gives you a project to slice and print in Bambu Studio.
 
-![A bird with overlapping feathers, striped in coral, black and cream, next to the colour controls](docs/preview.png)
+![A bird with overlapping feathers, striped in two blues, black and green, next to the colour controls and a checklist of blends](docs/preview.png)
 
 Everything runs in your browser. Your model is never uploaded.
 
@@ -21,7 +21,8 @@ Anything with gentle slopes: feathers, scales, fur, shallow relief. A layer is o
 1. The model is cut into layers, and the filament each layer needs is estimated from its walls and infill.
 2. A bleed model predicts the colour of the plastic at every point: after a change nothing is visible for about 24 mm of filament, then the new colour takes over. Dark into light takes several times longer than light into dark.
 3. Each colour stays until it is 90% of the way there, plus any extra layers you give it with the Linger slider. Then the next one starts. Bands get taller where the model gets thin.
-4. The download is a normal Bambu Studio project with the filament changes added, the prime tower off and flushing set to 0.
+4. Colours repeat in the order you list them, or you can choose "Every combination". That lists every blend, such as black into blue and blue into black, for you to untick the ones you don't want. nopurge then finds the shortest loop that uses all the rest.
+5. The download is a normal Bambu Studio project with the filament changes added, the prime tower off and flushing set to 0.
 
 The estimate is for the preview only. Bambu Studio does the real slicing.
 

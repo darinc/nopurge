@@ -41,6 +41,44 @@ export function planSwaps(starts: ArrayLike<number>, order: number[], hexes: str
   return swaps;
 }
 
+/**
+ * The shortest repeating order of colours that uses every blend, given as [from, to], and no
+ * others. Blends that can't be part of one loop are left out, keeping the largest loop. Returns
+ * an empty order if nothing leads back to where it started.
+ */
+export function loopThrough(blends: [number, number][]): number[] {
+  const reach = (from: number, along: [number, number][]) => {
+    const seen = new Set([from]);
+    for (const at of seen) for (const [a, b] of along) if (a === at) seen.add(b); // a Set also visits what is added on the way
+    return seen;
+  };
+  const repeatable = blends.filter(([from, to]) => reach(to, blends).has(from));
+  let loop: [number, number][] = [];
+  for (const [start] of repeatable) {
+    const colours = reach(start, repeatable), found = repeatable.filter(([from]) => colours.has(from));
+    if (found.length > loop.length) loop = found;
+  }
+  if (!loop.length) return [];
+
+  // Breadth first over (colour, blends used so far), so the first full round trip is the shortest.
+  const start = Math.min(...loop.map(([from]) => from)), all = 2 ** loop.length - 1;
+  const steps = [{ at: start, used: 0, previous: -1 }], seen = new Set<string>();
+  for (let i = 0; ; i++) {
+    const { at, used } = steps[i];
+    if (at === start && used === all) {
+      const order: number[] = [];
+      for (let s = steps[i].previous; s >= 0; s = steps[s].previous) order.unshift(steps[s].at);
+      return order;
+    }
+    loop.forEach(([from, to], b) => {
+      const next = used | (1 << b), key = `${to} ${next}`;
+      if (from !== at || seen.has(key)) return;
+      seen.add(key);
+      steps.push({ at: to, used: next, previous: i });
+    });
+  }
+}
+
 /** `starts[i]` is the filament used before layer i, in mm. */
 export function feeds(order: number[], swaps: Swap[], starts: ArrayLike<number>): Feed[] {
   return [{ used: 0, colour: order[0] }, ...swaps.map((s) => ({ used: starts[s.layer], colour: s.colour }))];

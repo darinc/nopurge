@@ -1,6 +1,6 @@
 import '@fontsource-variable/familjen-grotesk';
 import './style.css';
-import { bleedColours, feeds, planSwaps, typicalBand } from './core/bleed.ts';
+import { bleedColours, feeds, loopThrough, planSwaps, typicalBand } from './core/bleed.ts';
 import { spoolsFor, type StlHeight } from './core/project.ts';
 import type { Estimate } from './core/estimate.ts';
 import type { Reply, Request, Source } from './worker.ts';
@@ -11,7 +11,10 @@ const MINUTES_PER_SWAP = 1.2; // measured from Bambu Studio's estimates for an X
 const MAX_COLOURS = 4;
 
 const view = new View($<HTMLCanvasElement>('view'));
-let colours = ['#F0684A', '#141414', '#F5F1E6', '#141414'];
+/** `skip` holds the colours this one shouldn't change into, when using every combination. */
+type Colour = { hex: string; skip: Set<Colour> };
+const colour = (hex: string): Colour => ({ hex, skip: new Set() });
+const colours = ['#F0684A', '#141414', '#F5F1E6', '#141414'].map(colour);
 let worker: Worker | undefined;
 let source: Source;
 let model: Estimate | undefined;
@@ -72,22 +75,50 @@ const height = () => $<HTMLSelectElement>('height').value as StlHeight;
 
 const linger = () => Number($<HTMLInputElement>('linger').value);
 
-function plan() {
-  const { spools, order } = spoolsFor(colours);
+const same = (a: Colour, b: Colour) => a.hex.toUpperCase() === b.hex.toUpperCase();
+const everyCombination = () => $<HTMLSelectElement>('order').value === 'every';
+
+/** Every change from one colour to another, in pairs: there, then back. */
+function blends(): [Colour, Colour][] {
+  const different = colours.filter((c, i) => colours.findIndex((d) => same(c, d)) === i);
+  return different.flatMap((a, i) => different.slice(i + 1).flatMap((b): [Colour, Colour][] => [[a, b], [b, a]]));
+}
+
+/** The colours in the order they repeat, or why there is no such order. */
+function cycle(): { hexes: string[]; notes: string[]; problem?: string } {
+  if (!everyCombination()) {
+    const clash = colours.some((c, i) => same(c, colours[(i + 1) % colours.length]));
+    return {
+      hexes: colours.map((c) => c.hex), notes: [],
+      problem: clash ? 'Two neighbouring colours are the same. The last colour is followed by the first, so those two must differ as well.' : undefined,
+    };
+  }
+  const all = blends(), ticked = all.filter(([a, b]) => !a.skip.has(b));
+  if (!all.length) return { hexes: [], notes: [], problem: 'Use at least two different colours.' };
+  const order = loopThrough(ticked.map(([a, b]): [number, number] => [colours.indexOf(a), colours.indexOf(b)]).sort(([a, b], [c, d]) => a - c || b - d));
+  if (!order.length) return { hexes: [], notes: [], problem: 'The ticked blends never lead back to a colour they started from, so they can\'t repeat. Tick one that leads back.' };
+  const used = new Set(order.map((c, i) => `${c} ${order[(i + 1) % order.length]}`));
+  const out = ticked.filter(([a, b]) => !used.has(`${colours.indexOf(a)} ${colours.indexOf(b)}`));
+  const names = out.map(([a, b]) => `${a.hex} to ${b.hex}`.toUpperCase().replace(' TO ', ' to ')).join(', ');
+  return { hexes: order.map((c) => colours[c].hex), notes: out.length ? [`Left out, because no ticked blends link it into the same loop: ${names}.`] : [] };
+}
+
+function plan(hexes: string[]) {
+  const { spools, order } = spoolsFor(hexes);
   const swaps = planSwaps(model!.starts, order, spools, linger());
   return { spools, swaps, feed: feeds(order, swaps, model!.starts), total: model!.starts[model!.tops.length] };
 }
 
 function refresh() {
   $('linger-out').textContent = linger() ? `+${linger()} ${linger() === 1 ? 'layer' : 'layers'}` : 'None';
-  const clash = colours.some((c, i) => c.toUpperCase() === colours[(i + 1) % colours.length].toUpperCase());
-  $<HTMLButtonElement>('download').disabled = !model || clash;
+  const { hexes, notes: left, problem } = cycle();
+  $<HTMLButtonElement>('download').disabled = !model || !!problem;
   $('stats').hidden = !model;
   $('caption').textContent = model ? source.name : '';
-  if (clash) return advise('Two neighbouring colours are the same. The last colour is followed by the first, so those two must differ as well.');
+  if (problem) return advise(problem);
   if (!model) return advise();
 
-  const { spools, swaps, feed, total } = plan();
+  const { spools, swaps, feed, total } = plan(hexes);
   const step = Math.max(0.5, total / 1_000_000);
   const rgb = bleedColours(feed, spools, total, step);
   view.paint(rgb, step);
@@ -104,9 +135,14 @@ function refresh() {
     [thin === tall ? `${thin} mm` : `${thin}–${tall} mm`, 'band height'],
   ].map(([value, name]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
 
-  const notes = [...warnings];
+  const notes = [...warnings, ...left];
   if (!swaps.length) notes.push(`This model is too small for a second colour.${linger() ? ' Try less linger.' : ''}`);
   else if (swaps.length < 4) notes.push('This is a small or flat model, so it only gets a few bands.');
+  else if (everyCombination()) {
+    const pairs = (list: number[]) => new Set(list.slice(1).map((c, i) => `${list[i]} ${c}`)).size;
+    const wanted = pairs([...hexes, hexes[0]].map((h) => spools.indexOf(h.toUpperCase()))), shown = pairs(feed.map((f) => f.colour));
+    if (shown < wanted) notes.push(`Only ${shown} of the ${wanted} blends fit on this model.${linger() ? ' Try less linger.' : ''}`);
+  }
   advise(notes.join(' '));
 }
 
@@ -133,18 +169,38 @@ function drawStrand(rgb: Float32Array) {
   context.putImageData(image, 0, 0);
 }
 
+/** One checkbox per blend, showing how the change should look as it comes out of the nozzle. */
+function listBlends() {
+  $('combinations').hidden = !everyCombination();
+  $('blends').replaceChildren(...blends().map(([from, to]) => {
+    const row = document.createElement('li'), label = document.createElement('label'), chip = document.createElement('span');
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !from.skip.has(to) });
+    box.setAttribute('aria-label', `${from.hex.toUpperCase()} to ${to.hex.toUpperCase()}`);
+    box.onchange = () => { if (box.checked) from.skip.delete(to); else from.skip.add(to); refresh(); };
+    const rgb = bleedColours([{ used: 0, colour: 0 }, { used: 5, colour: 1 }], [from.hex, to.hex], 120, 5);
+    const stops = Array.from({ length: rgb.length / 3 }, (_, i) => `color(srgb-linear ${rgb.slice(i * 3, i * 3 + 3).join(' ')})`);
+    chip.style.backgroundImage = `linear-gradient(90deg, ${stops.join(', ')})`;
+    label.title = box.getAttribute('aria-label')!;
+    label.append(box, chip);
+    row.append(label);
+    return row;
+  }));
+}
+
 function listColours() {
-  $('colours').replaceChildren(...colours.map((hex, i) => {
+  listBlends();
+  $('colours').replaceChildren(...colours.map((entry, i) => {
+    const { hex } = entry, set = (next: string) => { entry.hex = next; listBlends(); refresh(); };
     const row = document.createElement('li');
     const swatch = Object.assign(document.createElement('input'), { type: 'color', value: hex.toLowerCase() });
     const code = Object.assign(document.createElement('input'), { type: 'text', value: hex.toUpperCase(), maxLength: 7, spellcheck: false });
     swatch.setAttribute('aria-label', `Colour ${i + 1}`);
     code.setAttribute('aria-label', `Hex code of colour ${i + 1}`);
-    swatch.oninput = () => { colours[i] = swatch.value; code.value = swatch.value.toUpperCase(); refresh(); };
+    swatch.oninput = () => { code.value = swatch.value.toUpperCase(); set(swatch.value); };
     code.onchange = () => {
       const typed = code.value.trim().replace(/^#?/, '#');
-      if (/^#[0-9a-f]{6}$/i.test(typed)) { colours[i] = typed; swatch.value = typed.toLowerCase(); refresh(); }
-      code.value = colours[i].toUpperCase();
+      if (/^#[0-9a-f]{6}$/i.test(typed)) { swatch.value = typed.toLowerCase(); set(typed); }
+      code.value = entry.hex.toUpperCase();
     };
     const button = (text: string, name: string, act: () => void, off: boolean) => {
       const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, disabled: off, title: name });
@@ -177,12 +233,13 @@ $('panel').addEventListener('submit', (event) => {
   event.preventDefault();
   if (!model) return;
   $<HTMLButtonElement>('download').disabled = true;
-  const { spools, swaps } = plan();
+  const { spools, swaps } = plan(cycle().hexes);
   ask({ kind: 'write', spools, swaps });
 });
 $('linger').addEventListener('input', refresh);
+$('order').addEventListener('change', () => { listBlends(); refresh(); });
 $('add').addEventListener('click', () => {
-  colours.push(['#FFFFFF', '#F4C430', '#5E43B7'].find((c) => !colours.includes(c))!);
+  colours.push(['#FFFFFF', '#F4C430', '#5E43B7', '#2E8B57'].map(colour).find((c) => !colours.some((d) => same(c, d)))!);
   listColours();
   refresh();
 });

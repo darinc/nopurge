@@ -59,6 +59,13 @@ button:disabled { opacity: 0.35; cursor: default; }
 #colours button { padding: 0; }
 .quiet { margin-top: 8px; padding: 4px 12px; }
 
+.row + #combinations { margin-top: 10px; }
+#blends { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+#blends label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; cursor: pointer; }
+#blends input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+#blends span { background-origin: border-box; height: 24px; border-radius: 6px; border: 1px solid #0003; }
+#blends input:not(:checked) + span { opacity: 0.25; }
+
 .linger { display: grid; grid-template-columns: 1fr 72px; align-items: center; gap: 12px; }
 .linger input { width: 100%; margin: 0; accent-color: var(--ink); }
 .linger output { text-align: right; font-variant-numeric: tabular-nums; }

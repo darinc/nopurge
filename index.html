@@ -40,9 +40,16 @@
       </fieldset>
 
       <fieldset>
-        <legend>Colours, in printing order</legend>
+        <legend>Colours</legend>
         <ol id="colours"></ol>
         <button type="button" id="add" class="quiet">Add a colour</button>
+        <label class="row">Order
+          <select id="order"><option value="listed">As listed</option><option value="every">Every combination</option></select>
+        </label>
+        <div id="combinations" hidden>
+          <ul id="blends" aria-label="Blends to use"></ul>
+          <p class="hint">Untick any blend you don't want. The rest are put in an order that uses them all.</p>
+        </div>
       </fieldset>
 
       <fieldset>

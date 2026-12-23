@@ -66,6 +66,49 @@ test('warns about too few bands, and about colours that touch', async ({ page })
   await expect(page.locator('#download')).toBeDisabled();
 });
 
+test('every combination uses the ticked blends and no others', async ({ page }) => {
+  await ready(page);
+  await expect(page.locator('#combinations')).toBeHidden();
+  await page.selectOption('#order', 'every');
+  const boxes = page.locator('#blends input');
+  await expect(boxes).toHaveCount(6); // black is listed twice
+  await page.fill('[aria-label="Hex code of colour 4"]', '#00AE42');
+  await page.locator('[aria-label="Hex code of colour 4"]').blur();
+  await expect(boxes).toHaveCount(12);
+  for (const box of await boxes.all()) await expect(box).toBeChecked();
+
+  const blends = async () => {
+    const { files } = await download(page);
+    const spools: string[] = JSON.parse(strFromU8(files['Metadata/project_settings.config'])).filament_colour;
+    const fed = [...strFromU8(files['Metadata/custom_gcode_per_layer.xml']).matchAll(/type="2" extruder="(\d)"/g)].map((m) => spools[Number(m[1]) - 1]);
+    return new Set([spools[0], ...fed].slice(0, -1).map((c, i) => `${c} to ${fed[i]}`));
+  };
+  expect((await blends()).size).toBe(12);
+
+  await page.getByLabel('#F0684A to #141414').uncheck();
+  await page.getByLabel('#00AE42 to #F5F1E6').uncheck();
+  const left = await blends();
+  expect(left.size).toBe(10);
+  expect(left).not.toContain('#F0684A to #141414');
+  expect(left).not.toContain('#00AE42 to #F5F1E6');
+
+  // Ticks follow their colour when it is moved.
+  await page.click('[aria-label="Move down colour 1"]');
+  await expect(page.getByLabel('#F0684A to #141414')).not.toBeChecked();
+
+});
+
+test('says when blends do not fit, or cannot repeat', async ({ page }) => {
+  await ready(page);
+  await page.selectOption('#order', 'every');
+  const boxes = page.locator('#blends input');
+  await page.locator('#linger').fill('8');
+  await expect(page.locator('#advice')).toContainText('of the 6 blends fit');
+  for (const box of await boxes.all()) await box.uncheck();
+  await expect(page.locator('#advice')).toContainText('lead back');
+  await expect(page.locator('#download')).toBeDisabled();
+});
+
 test('files it cannot use say why', async ({ page }) => {
   await ready(page);
   const upload = (name: string, body: Uint8Array) => page.setInputFiles('#file', { name, mimeType: '', buffer: Buffer.from(body) });

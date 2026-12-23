@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { bleedColours, feeds, oldColourLeft, planSwaps, typicalBand } from '../src/core/bleed.ts';
+import { bleedColours, feeds, loopThrough, oldColourLeft, planSwaps, typicalBand } from '../src/core/bleed.ts';
 import { estimate, loadManifold, sliceMesh, type PrintSettings } from '../src/core/estimate.ts';
 import { bounds, readStl, weld, writeStl, type Mesh } from '../src/core/mesh.ts';
 import { parseModel, projectFromStl, readProject, spoolsFor, withSpools, writeProject } from '../src/core/project.ts';
@@ -35,6 +35,29 @@ test('each colour arrives, lingers, then makes way for the next', () => {
   assert.ok(lengths(plan(4)).every((l) => l >= 5));
   assert.ok(plan(4).length < swaps.length && plan(10).length < plan(4).length, 'more linger, fewer changes');
   assert.deepEqual(planSwaps([0, 5, 10, 15], [0, 1], ['#FFFFFF', '#000000'], 0), [], 'too small for a second colour');
+});
+
+test('every combination uses each blend, never an unticked one, in the shortest loop', () => {
+  const every = (n: number) => Array.from({ length: n * n }, (_, i): [number, number] => [Math.floor(i / n), i % n]).filter(([a, b]) => a !== b);
+  const steps = (order: number[]) => order.map((c, i) => `${c}${order[(i + 1) % order.length]}`);
+  assert.deepEqual(loopThrough(every(4)), [0, 1, 0, 2, 0, 3, 1, 2, 1, 3, 2, 3]);
+  assert.deepEqual(loopThrough(every(3)), [0, 1, 0, 2, 1, 2]);
+  assert.deepEqual(loopThrough([[0, 1], [1, 2], [2, 0]]), [0, 1, 2]);
+  assert.deepEqual(loopThrough([[0, 1], [1, 2], [2, 0], [1, 0]]), [0, 1, 2, 0, 1], 'repeats a blend when it has to');
+  assert.deepEqual(loopThrough([[0, 1], [1, 2], [2, 1]]), [1, 2], 'nothing leads back to the first colour');
+  assert.deepEqual(loopThrough([[0, 1], [0, 2]]), []);
+  assert.deepEqual(loopThrough([]), []);
+
+  // Every choice of ticks for four colours: only ticked blends, and all of them if they connect.
+  const all = every(4);
+  for (let ticks = 0; ticks < 4096; ticks++) {
+    const ticked = all.filter((_, b) => ticks & (1 << b)), names = new Set(ticked.map((b) => b.join('')));
+    const used = new Set(steps(loopThrough(ticked)));
+    for (const s of used) assert.ok(names.has(s), `${s} is not ticked`);
+    // Leading from any colour to any other means everything fits in one loop.
+    const near = [0, 1, 2, 3].map((from) => { const s = new Set([from]); for (const at of s) for (const [a, b] of ticked) if (a === at) s.add(b); return s.size; });
+    if (near.every((n) => n === 4)) assert.equal(used.size, ticked.length);
+  }
 });
 
 test('a new colour hides for 24 mm, then takes over', () => {
