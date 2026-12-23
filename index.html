@@ -43,13 +43,14 @@
         <legend>Colours</legend>
         <ol id="colours"></ol>
         <button type="button" id="add" class="quiet">Add a colour</button>
-        <label class="row">Order
-          <select id="order"><option value="listed">As listed</option><option value="every">Every combination</option></select>
+        <label class="row">Blends
+          <select id="mode"><option value="every" selected>Every combination</option><option value="listed">Only in listed order</option></select>
         </label>
-        <div id="combinations" hidden>
+        <div id="combinations">
           <ul id="blends" aria-label="Blends to use"></ul>
           <p class="hint">Untick any blend you don't want. The rest are put in an order that uses them all.</p>
         </div>
+        <p id="problem" class="advice" role="alert" hidden></p>
       </fieldset>
 
       <fieldset>

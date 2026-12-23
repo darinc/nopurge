@@ -21,7 +21,7 @@ Anything with gentle slopes: feathers, scales, fur, shallow relief. A layer is o
 1. The model is cut into layers, and the filament each layer needs is estimated from its walls and infill.
 2. A bleed model predicts the colour of the plastic at every point: after a change nothing is visible for about 24 mm of filament, then the new colour takes over. Dark into light takes several times longer than light into dark.
 3. Each colour stays until it is 90% of the way there, plus any extra layers you give it with the Linger slider. Then the next one starts. Bands get taller where the model gets thin.
-4. Colours repeat in the order you list them, or you can choose "Every combination". That lists every blend, such as black into blue and blue into black, for you to untick the ones you don't want. nopurge then finds the shortest loop that uses all the rest.
+4. The page lists every blend of your colours, such as black into blue and blue into black. Untick the ones you don't want, and nopurge finds the shortest loop that uses all the rest. You can also have the colours simply repeat in the order you list them.
 5. The download is a normal Bambu Studio project with the filament changes added, the prime tower off and flushing set to 0.
 
 The estimate is for the preview only. Bambu Studio does the real slicing.

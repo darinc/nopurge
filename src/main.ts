@@ -14,7 +14,7 @@ const view = new View($<HTMLCanvasElement>('view'));
 /** `skip` holds the colours this one shouldn't change into, when using every combination. */
 type Colour = { hex: string; skip: Set<Colour> };
 const colour = (hex: string): Colour => ({ hex, skip: new Set() });
-const colours = ['#F0684A', '#141414', '#F5F1E6', '#141414'].map(colour);
+const colours = ['#F0684A', '#141414', '#F5F1E6'].map(colour);
 let worker: Worker | undefined;
 let source: Source;
 let model: Estimate | undefined;
@@ -76,7 +76,7 @@ const height = () => $<HTMLSelectElement>('height').value as StlHeight;
 const linger = () => Number($<HTMLInputElement>('linger').value);
 
 const same = (a: Colour, b: Colour) => a.hex.toUpperCase() === b.hex.toUpperCase();
-const everyCombination = () => $<HTMLSelectElement>('order').value === 'every';
+const everyCombination = () => $<HTMLSelectElement>('mode').value === 'every';
 
 /** Every change from one colour to another, in pairs: there, then back. */
 function blends(): [Colour, Colour][] {
@@ -115,7 +115,9 @@ function refresh() {
   $<HTMLButtonElement>('download').disabled = !model || !!problem;
   $('stats').hidden = !model;
   $('caption').textContent = model ? source.name : '';
-  if (problem) return advise(problem);
+  $('problem').textContent = problem ?? '';
+  $('problem').hidden = !problem;
+  if (problem) return advise();
   if (!model) return advise();
 
   const { spools, swaps, feed, total } = plan(hexes);
@@ -237,7 +239,7 @@ $('panel').addEventListener('submit', (event) => {
   ask({ kind: 'write', spools, swaps });
 });
 $('linger').addEventListener('input', refresh);
-$('order').addEventListener('change', () => { listBlends(); refresh(); });
+$('mode').addEventListener('change', () => { listBlends(); refresh(); });
 $('add').addEventListener('click', () => {
   colours.push(['#FFFFFF', '#F4C430', '#5E43B7', '#2E8B57'].map(colour).find((c) => !colours.some((d) => same(c, d)))!);
   listColours();

@@ -74,6 +74,7 @@ dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; p
 dl div { display: flex; flex-direction: column-reverse; }
 dt { font-size: 13px; color: var(--soft); }
 dd { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#problem { margin-top: 12px; }
 .advice { margin: 0; padding-left: 12px; border-left: 4px solid var(--accent); }
 .primary { padding: 13px; border: 0; background: var(--ink); color: #fff; font-weight: 600; font-size: 16px; }
 .primary:not(:disabled):hover { background: #000; }

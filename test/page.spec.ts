@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 test('opens with a sample on show', async ({ page }) => {
   await ready(page);
   await expect(page.locator('#caption')).toHaveText('Bird');
-  await expect(page.locator('#stats')).toContainText('30');
+  await expect(page.locator('#stats')).toContainText('33');
 });
 
 test('more linger means fewer changes', async ({ page }) => {
@@ -37,7 +37,6 @@ test('an STL becomes a project with the chosen colours and changes', async ({ pa
   await page.setInputFiles('#file', stl);
   await expect(page.locator('#caption')).toHaveText('My model.stl');
   await page.locator('#linger').fill('10');
-  await page.click('[aria-label="Remove colour 4"]');
   await page.fill('[aria-label="Hex code of colour 2"]', '00ae42');
   await page.locator('[aria-label="Hex code of colour 2"]').blur();
   const changes = await page.locator('#stats dd').first().innerText();
@@ -60,18 +59,19 @@ test('warns about too few bands, and about colours that touch', async ({ page })
   await ready(page);
   await page.locator('#linger').fill('30');
   await expect(page.locator('#advice')).toContainText('a few bands');
-  await page.fill('[aria-label="Hex code of colour 4"]', '#F0684A');
-  await page.locator('[aria-label="Hex code of colour 4"]').blur();
-  await expect(page.locator('#advice')).toContainText('followed by the first');
+  await page.selectOption('#mode', 'listed');
+  await expect(page.locator('#combinations')).toBeHidden();
+  await page.fill('[aria-label="Hex code of colour 3"]', '#F0684A');
+  await page.locator('[aria-label="Hex code of colour 3"]').blur();
+  await expect(page.locator('#problem')).toContainText('followed by the first');
   await expect(page.locator('#download')).toBeDisabled();
 });
 
 test('every combination uses the ticked blends and no others', async ({ page }) => {
   await ready(page);
-  await expect(page.locator('#combinations')).toBeHidden();
-  await page.selectOption('#order', 'every');
   const boxes = page.locator('#blends input');
-  await expect(boxes).toHaveCount(6); // black is listed twice
+  await expect(boxes).toHaveCount(6);
+  await page.click('#add');
   await page.fill('[aria-label="Hex code of colour 4"]', '#00AE42');
   await page.locator('[aria-label="Hex code of colour 4"]').blur();
   await expect(boxes).toHaveCount(12);
@@ -100,12 +100,11 @@ test('every combination uses the ticked blends and no others', async ({ page }) 
 
 test('says when blends do not fit, or cannot repeat', async ({ page }) => {
   await ready(page);
-  await page.selectOption('#order', 'every');
   const boxes = page.locator('#blends input');
   await page.locator('#linger').fill('8');
   await expect(page.locator('#advice')).toContainText('of the 6 blends fit');
   for (const box of await boxes.all()) await box.uncheck();
-  await expect(page.locator('#advice')).toContainText('lead back');
+  await expect(page.locator('#problem')).toContainText('lead back');
   await expect(page.locator('#download')).toBeDisabled();
 });
 
