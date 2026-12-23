@@ -8,7 +8,9 @@ When an AMS changes filament, the printer normally flushes the old colour into a
 
 Everything runs in your browser. Your model is never uploaded.
 
-**Status:** first version, in progress. It works with a Bambu Lab X1 Carbon, an AMS and a 0.4 mm nozzle.
+**Try it:** https://v4.io/nopurge/
+
+**Status:** first version, for a Bambu Lab X1 Carbon with an AMS and a 0.4 mm nozzle. Projects made from an STL or a sample haven't been opened in Bambu Studio's window or test printed yet, so check that Studio shows an X1 Carbon and your filaments before you print. A `.3mf` keeps its own printer settings. Painted models aren't supported yet.
 
 ## Which models work well
 
