@@ -11,7 +11,7 @@ const MINUTES_PER_SWAP = 1.2; // measured from Bambu Studio's estimates for an X
 const MAX_COLOURS = 4;
 
 const view = new View($<HTMLCanvasElement>('view'));
-let colours = ['#C12E1F', '#111111', '#00AE42', '#A8C6EE'];
+let colours = ['#F0684A', '#141414', '#F5F1E6', '#141414'];
 let worker: Worker | undefined;
 let source: Source;
 let model: Estimate | undefined;
@@ -195,7 +195,7 @@ $('file').addEventListener('change', (event) => {
 });
 $('samples').addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest('button');
-  if (button) load({ name: button.textContent!, height: height(), sample: button.dataset.sample as 'vase' });
+  if (button) load({ name: button.textContent!, height: height(), sample: button.dataset.sample as 'bird' });
 });
 new ResizeObserver(() => refresh()).observe($('strand'));
 
@@ -211,4 +211,4 @@ addEventListener('drop', (e) => {
 });
 
 listColours();
-load({ name: 'Vase', height: height(), sample: 'vase' });
+load({ name: 'Bird', height: height(), sample: 'bird' });

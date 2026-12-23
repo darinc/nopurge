@@ -31,8 +31,9 @@
         <label class="file"><input type="file" id="file" accept=".stl,.3mf"><span>Choose an STL or 3MF</span></label>
         <p class="hint">Or drop one anywhere on the page. It stays on your computer.</p>
         <div class="samples" id="samples"><span>Samples</span>
-          <button type="button" data-sample="creature">Creature</button><button type="button" data-sample="vase">Vase</button><button type="button" data-sample="dome">Dome</button>
+          <button type="button" data-sample="bird">Bird</button><button type="button" data-sample="creature">Creature</button><button type="button" data-sample="dome">Dome</button>
         </div>
+        <p class="hint">Gentle slopes show it best, like feathers or scales. Steep walls just get rings.</p>
         <label class="row" id="height-row">Layer height
           <select id="height"><option value="0.12">0.12 mm</option><option value="0.16">0.16 mm</option><option value="0.20" selected>0.20 mm</option></select>
         </label>
@@ -46,7 +47,7 @@
 
       <fieldset>
         <legend>Change colour every</legend>
-        <div class="every"><input type="range" id="every" min="1" max="30" value="5" aria-label="Layers per colour"><output id="every-out" for="every"></output></div>
+        <div class="every"><input type="range" id="every" min="1" max="30" value="3" aria-label="Layers per colour"><output id="every-out" for="every"></output></div>
       </fieldset>
 
       <dl id="stats"></dl>

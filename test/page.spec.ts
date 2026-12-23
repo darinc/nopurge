@@ -21,8 +21,8 @@ test.beforeEach(async ({ page }) => {
 
 test('opens with a sample on show', async ({ page }) => {
   await ready(page);
-  await expect(page.locator('#caption')).toHaveText('Vase');
-  await expect(page.locator('#stats')).toContainText('69');
+  await expect(page.locator('#caption')).toHaveText('Bird');
+  await expect(page.locator('#stats')).toContainText('23');
 });
 
 test('an STL becomes a project with the chosen colours and changes', async ({ page }) => {
@@ -30,12 +30,12 @@ test('an STL becomes a project with the chosen colours and changes', async ({ pa
   await expect(page.locator('#caption')).toHaveText('My model.stl');
   await page.locator('#every').fill('10');
   await page.click('[aria-label="Remove colour 4"]');
-  await page.fill('[aria-label="Hex code of colour 2"]', 'ffffff');
+  await page.fill('[aria-label="Hex code of colour 2"]', '00ae42');
   await page.locator('[aria-label="Hex code of colour 2"]').blur();
   const { name, files } = await download(page);
   expect(name).toBe('My model-nopurge.3mf');
   const config = JSON.parse(strFromU8(files['Metadata/project_settings.config']));
-  expect(config.filament_colour).toEqual(['#C12E1F', '#FFFFFF', '#00AE42']);
+  expect(config.filament_colour).toEqual(['#F0684A', '#00AE42', '#F5F1E6']);
   expect(config.enable_prime_tower).toBe('0');
   expect(strFromU8(files['Metadata/custom_gcode_per_layer.xml']).match(/type="2"/g)).toHaveLength(15);
   await expect(page.locator('#howto')).toHaveAttribute('open', '');
@@ -51,7 +51,7 @@ test('warns about mud, and about colours that touch', async ({ page }) => {
   await ready(page);
   await page.locator('#every').fill('1');
   await expect(page.locator('#advice')).toContainText('blend to mud');
-  await page.fill('[aria-label="Hex code of colour 4"]', '#C12E1F');
+  await page.fill('[aria-label="Hex code of colour 4"]', '#F0684A');
   await page.locator('[aria-label="Hex code of colour 4"]').blur();
   await expect(page.locator('#advice')).toContainText('followed by the first');
   await expect(page.locator('#download')).toBeDisabled();

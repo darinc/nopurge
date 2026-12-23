@@ -1,7 +1,7 @@
 // Slices nopurge's output with Bambu Studio on this Mac and compares it with the estimate.
 //
 //   node scripts/check-studio.ts project.3mf                 a Studio project
-//   node scripts/check-studio.ts vase --settings project.3mf a sample shape, with that project's settings
+//   node scripts/check-studio.ts bird --settings project.3mf a sample shape, with that project's settings
 //
 // Studio's command line does not fill in named presets the way its window does, so samples need
 // the settings of a real X1 Carbon project.
@@ -21,8 +21,8 @@ const STUDIO = '/Applications/BambuStudio.app/Contents/MacOS/BambuStudio';
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    settings: { type: 'string' }, every: { type: 'string', default: '5' }, out: { type: 'string' },
-    colours: { type: 'string', default: '#C12E1F,#000000,#00AE42,#A8C6EE' },
+    settings: { type: 'string' }, every: { type: 'string', default: '3' }, out: { type: 'string' },
+    colours: { type: 'string', default: '#F0684A,#141414,#F5F1E6,#141414' },
   },
 });
 const input = positionals[0];

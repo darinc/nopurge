@@ -43,7 +43,14 @@ export function weld(corners: Float32Array): Mesh {
     }
     tris[i] = v;
   }
-  return { verts: verts.slice(0, n * 3), tris };
+  // Triangles that collapsed to a line or a point add nothing.
+  let kept = 0;
+  for (let t = 0; t < count; t += 3) {
+    const a = tris[t], b = tris[t + 1], c = tris[t + 2];
+    if (a === b || b === c || c === a) continue;
+    tris[kept++] = a; tris[kept++] = b; tris[kept++] = c;
+  }
+  return { verts: verts.slice(0, n * 3), tris: tris.slice(0, kept) };
 }
 
 export function readStl(bytes: Uint8Array): Mesh {

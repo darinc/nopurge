@@ -71,6 +71,7 @@ export class View {
   private walls = wallMaterial();
   private flats = flatMaterial();
   private box = new THREE.Box3();
+  private segments: Float32Array = new Float32Array();
   private queued = false;
   private canvas: HTMLCanvasElement;
 
@@ -120,17 +121,20 @@ export class View {
     this.model.add(shadow);
 
     this.box = box;
+    this.segments = s;
     this.frame();
   }
-  /** Look at the model from the front left, as close as fits its bounding box. */
+  /** Look at the model from the front left, as close as fits. Flat models are seen from higher up. */
   private frame() {
     const { min, max } = this.box, centre = this.box.getCenter(new THREE.Vector3());
-    const away = new THREE.Vector3(0.42, -0.82, 0.42).normalize();
+    const size = max.clone().sub(min), flat = 1 - Math.min(1, size.z / Math.max(size.x, size.y) / 0.6);
+    const away = new THREE.Vector3(0.42 - 0.17 * flat, -0.82, 0.42 + 1.1 * flat).normalize();
     const right = new THREE.Vector3(0, 0, 1).cross(away).normalize(), up = away.clone().cross(right);
-    const tall = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * 0.74, wide = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect * 0.84;
+    const tall = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * 0.76, wide = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect * 0.88;
     let distance = 0;
-    for (let i = 0; i < 8; i++) {
-      const corner = new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).sub(centre);
+    const s = this.segments, corner = new THREE.Vector3();
+    for (let i = 0; i < s.length; i += 8 * Math.ceil(s.length / 160_000)) {
+      corner.set(s[i], s[i + 1], s[i + 5]).sub(centre);
       distance = Math.max(distance, corner.dot(away) + Math.max(Math.abs(corner.dot(right)) / wide, Math.abs(corner.dot(up)) / tall));
     }
     const radius = min.distanceTo(max) / 2;

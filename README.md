@@ -4,11 +4,15 @@ Print multi-colour models without purging, and let the colours bleed into each o
 
 When an AMS changes filament, the printer normally flushes the old colour into a tower or down the chute. Turn that off and the old colour washes out into the model instead, leaving soft-edged bands. nopurge takes a single-colour model, changes colour every few layers, shows you roughly how it will look, and gives you a project to slice and print in Bambu Studio.
 
-![A twisted vase with bleeding bands of red, black, green and blue, next to the colour controls](docs/preview.png)
+![A bird with overlapping feathers, striped in coral, black and cream, next to the colour controls](docs/preview.png)
 
 Everything runs in your browser. Your model is never uploaded.
 
 **Status:** first version, in progress. It works with a Bambu Lab X1 Carbon, an AMS and a 0.4 mm nozzle.
+
+## Which models work well
+
+Anything with gentle slopes: feathers, scales, fur, shallow relief. A layer is only 0.2 mm tall, but on a nearly flat surface it shows as a stripe several times wider, and small ridges make the stripes wavy, like contour lines on a map. Steep walls get plain rings. Changing colour every 3 layers is a good start.
 
 ## How it works
 
@@ -23,7 +27,7 @@ The estimate is for the preview only. Bambu Studio does the real slicing.
 
 Treat it as a guide. The bleed numbers in [`src/core/bleed.ts`](src/core/bleed.ts) come from one calibration print on one X1 Carbon with two colour pairs. Other printers have different hotends and will differ.
 
-Filament use on the sample shapes and one real model lands within 2% of Bambu Studio's own slice in total, and typically within 4% per colour band.
+Filament use on the sample shapes and one real model lands within 5% of Bambu Studio's own slice in total, and typically within 4% per colour band. Very small bands can be further off.
 
 ## Develop
 
@@ -34,7 +38,7 @@ npm test             # the core
 npm run test:page    # the page, in a real browser
 ```
 
-`npm run check:studio -- vase --settings project.3mf` slices the result with Bambu Studio on a Mac and checks that it makes exactly the colour changes nopurge asked for. `project.3mf` is any X1 Carbon project of yours.
+`npm run check:studio -- bird --settings project.3mf` slices the result with Bambu Studio on a Mac and checks that it makes exactly the colour changes nopurge asked for. `project.3mf` is any X1 Carbon project of yours.
 
 [`reference/bleed.py`](reference/bleed.py) is the script this started as. It slices with Bambu Studio, so its preview uses the real toolpaths.
 
