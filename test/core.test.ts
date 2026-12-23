@@ -21,9 +21,20 @@ function box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: num
 }
 const area = (p: number[][]) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + (a[0] * b[1] - b[0] * a[1]) / 2; }, 0);
 
-test('swaps cycle through the colours', () => {
-  assert.deepEqual(planSwaps(16, [0, 1, 2], 5), [{ layer: 5, colour: 1 }, { layer: 10, colour: 2 }, { layer: 15, colour: 0 }]);
-  assert.deepEqual(planSwaps(5, [0, 1], 5), []);
+test('each colour arrives, lingers, then makes way for the next', () => {
+  // 100 layers of 30 mm, then 100 thin ones of 2 mm, like a tip.
+  const starts = [0];
+  for (let i = 0; i < 200; i++) starts.push(starts[i] + (i < 100 ? 30 : 2));
+  const plan = (linger: number) => planSwaps(starts, [0, 1], ['#FFFFFF', '#000000'], linger);
+  const lengths = (swaps: { layer: number }[]) => swaps.slice(1).map((s, i) => s.layer - swaps[i].layer);
+
+  const swaps = plan(0), bands = lengths(swaps); // black first, then white
+  assert.ok(swaps.every((s, i) => s.colour === (i + 1) % 2), 'colours alternate');
+  assert.ok(bands[1] > bands[0], 'white after black needs longer than black after white');
+  assert.ok(Math.max(...bands) > 5, 'bands get taller where layers are thin');
+  assert.ok(lengths(plan(4)).every((l) => l >= 5));
+  assert.ok(plan(4).length < swaps.length && plan(10).length < plan(4).length, 'more linger, fewer changes');
+  assert.deepEqual(planSwaps([0, 5, 10, 15], [0, 1], ['#FFFFFF', '#000000'], 0), [], 'too small for a second colour');
 });
 
 test('a new colour hides for 24 mm, then takes over', () => {
@@ -149,7 +160,7 @@ test('an STL becomes a project that reads back the same, centred on the plate', 
   const project = projectFromStl(SAMPLES.dome(), 'a "dome" <1>.stl', '0.20');
   const { spools, order } = spoolsFor(['#FF0000', '#0000FF']);
   const e = estimate(wasm, project.parts, project.settings);
-  const swaps = planSwaps(e.tops.length, order, 5);
+  const swaps = planSwaps(e.starts, order, spools, 4);
   const bytes = writeProject(project, spools, swaps, e.tops);
   const back = readProject(bytes);
   const { min, max } = bounds(back.parts);

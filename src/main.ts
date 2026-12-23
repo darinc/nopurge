@@ -1,6 +1,6 @@
 import '@fontsource-variable/familjen-grotesk';
 import './style.css';
-import { bleedColours, feeds, MUDDY_BELOW, planSwaps, typicalBand } from './core/bleed.ts';
+import { bleedColours, feeds, planSwaps, typicalBand } from './core/bleed.ts';
 import { spoolsFor, type StlHeight } from './core/project.ts';
 import type { Estimate } from './core/estimate.ts';
 import type { Reply, Request, Source } from './worker.ts';
@@ -70,16 +70,16 @@ const height = () => $<HTMLSelectElement>('height').value as StlHeight;
 
 // ---------------------------------------------------------------- colours and bands
 
+const linger = () => Number($<HTMLInputElement>('linger').value);
+
 function plan() {
   const { spools, order } = spoolsFor(colours);
-  const every = Number($<HTMLInputElement>('every').value);
-  const swaps = planSwaps(model!.tops.length, order, every);
+  const swaps = planSwaps(model!.starts, order, spools, linger());
   return { spools, swaps, feed: feeds(order, swaps, model!.starts), total: model!.starts[model!.tops.length] };
 }
 
 function refresh() {
-  const every = Number($<HTMLInputElement>('every').value);
-  $('every-out').textContent = `${every} ${every === 1 ? 'layer' : 'layers'}`;
+  $('linger-out').textContent = linger() ? `+${linger()} ${linger() === 1 ? 'layer' : 'layers'}` : 'None';
   const clash = colours.some((c, i) => c.toUpperCase() === colours[(i + 1) % colours.length].toUpperCase());
   $<HTMLButtonElement>('download').disabled = !model || clash;
   $('stats').hidden = !model;
@@ -93,21 +93,20 @@ function refresh() {
   view.paint(rgb, step);
   drawStrand(rgb);
 
+  const edges = [0, ...swaps.map((s) => s.layer), model.tops.length];
+  const heights = edges.slice(1).map((e, i) => (e - edges[i]) * layerHeight);
+  const thin = Math.min(...heights).toFixed(1), tall = Math.max(...heights).toFixed(1);
   const band = typicalBand(feed, total), extra = swaps.length * MINUTES_PER_SWAP;
   $('stats').innerHTML = [
     [String(swaps.length), swaps.length === 1 ? 'colour change' : 'colour changes'],
     [extra < 90 ? `${Math.round(extra)} min` : `${(extra / 60).toFixed(1)} h`, 'added by changes'],
     [`${Math.round(band)} mm`, 'filament per band'],
-    [`${(every * layerHeight).toFixed(1)} mm`, 'band height'],
+    [thin === tall ? `${thin} mm` : `${thin}–${tall} mm`, 'band height'],
   ].map(([value, name]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
 
   const notes = [...warnings];
-  if (!swaps.length) notes.push('This model is too short to change colour. Use fewer layers per colour.');
-  else if (band < MUDDY_BELOW) {
-    const enough = Math.ceil((every * 80) / band);
-    notes.push(`Each band gets only ${Math.round(band)} mm of filament, so the colours will mostly blend to mud. ` +
-      (enough <= 30 ? `Try about ${enough} layers, or a bigger model.` : 'This works better on a bigger model.'));
-  } else if (swaps.length < 4) notes.push('This is a flat model, so it only gets a few bands.');
+  if (!swaps.length) notes.push(`This model is too small for a second colour.${linger() ? ' Try less linger.' : ''}`);
+  else if (swaps.length < 4) notes.push('This is a small or flat model, so it only gets a few bands.');
   advise(notes.join(' '));
 }
 
@@ -181,7 +180,7 @@ $('panel').addEventListener('submit', (event) => {
   const { spools, swaps } = plan();
   ask({ kind: 'write', spools, swaps });
 });
-$('every').addEventListener('input', refresh);
+$('linger').addEventListener('input', refresh);
 $('add').addEventListener('click', () => {
   colours.push(['#FFFFFF', '#F4C430', '#5E43B7'].find((c) => !colours.includes(c))!);
   listColours();

@@ -7,9 +7,6 @@
  */
 export const X1C = { delay: 24.3, fast: 8.5, tailShare: 0.041, tail: 49 };
 
-/** Below this many mm of filament per colour, bands never reach a clear colour. */
-export const MUDDY_BELOW = 40;
-
 /** Beyond this many mm the previous colour is gone (under 0.1% left). */
 const FORGOTTEN = 250;
 
@@ -17,11 +14,30 @@ export type Swap = { layer: number; colour: number };
 /** From `used` mm of filament onwards, the printer feeds `colour`. */
 export type Feed = { used: number; colour: number };
 
-/** Change colour every `every` layers, cycling through `order` after its first colour. */
-export function planSwaps(layers: number, order: number[], every: number): Swap[] {
-  const swaps: Swap[] = [];
-  for (let layer = every; layer < layers; layer += every)
-    swaps.push({ layer, colour: order[(swaps.length + 1) % order.length] });
+/** How far a colour gets, from 0 to 1, before it counts as arrived. Lower values turn muddy. */
+const ARRIVED = 0.9;
+
+/**
+ * Let each colour arrive, keep it for `linger` more layers, then change to the next. Thin layers
+ * use little filament, so colours take more of them to arrive, and light colours take longest.
+ */
+export function planSwaps(starts: ArrayLike<number>, order: number[], hexes: string[], linger: number): Swap[] {
+  const layers = starts.length - 1, swaps: Swap[] = [], absorb = hexes.map(absorption);
+  const feed: Feed[] = [{ used: 0, colour: order[0] }];
+  const looks = (used: number) => lab(mixAt(feed, feed.length - 1, used, absorb).map(reflectance));
+  const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+  let before = looks(0);
+  for (let layer = 1; layer < layers; layer++) {
+    // A change here only shows `delay` mm later, so the current colour still gets that far.
+    const target = lab(absorb[feed.at(-1)!.colour].map(reflectance));
+    if (distance(looks(starts[layer] + X1C.delay), target) > (1 - ARRIVED) * distance(before, target)) continue;
+    layer += linger;
+    if (layer >= layers || starts[layers] - starts[layer] < X1C.delay + X1C.fast) break; // the next colour would barely show
+    before = looks(starts[layer] + X1C.delay);
+    const colour = order[(swaps.length + 1) % order.length];
+    swaps.push({ layer, colour });
+    feed.push({ used: starts[layer], colour });
+  }
   return swaps;
 }
 
@@ -55,6 +71,34 @@ function absorption(hex: string): number[] {
   });
 }
 
+const reflectance = (k: number) => 1 + k - Math.sqrt(k * k + 2 * k);
+
+/** Linear RGB to CIE Lab (D65), where distance is roughly how different two colours look. */
+function lab([r, g, b]: number[]): number[] {
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/** Absorption of the plastic leaving the nozzle at `used` mm, while `feed[current]` is loaded. */
+function mixAt(feed: Feed[], current: number, used: number, absorb: number[][]): number[] {
+  // Walk back through earlier colours. `room` is the share not yet claimed by a newer one.
+  const mix = [0, 0, 0];
+  let room = 1;
+  for (let i = current; i >= 0; i--) {
+    const since = used - feed[i].used;
+    const left = i === 0 || since > FORGOTTEN ? 0 : oldColourLeft(since);
+    // arrived(i) = 1 - left(i); this colour's share is arrived(i) minus what newer colours took.
+    const share = Math.max(0, 1 - left - (1 - room));
+    const a = absorb[feed[i].colour];
+    for (let c = 0; c < 3; c++) mix[c] += share * a[c];
+    room -= share;
+    if (room <= 1e-6) break;
+  }
+  return mix;
+}
+
 /**
  * Linear RGB of the plastic leaving the nozzle, sampled every `step` mm of filament from 0 to
  * `total`. Returns rgb triples.
@@ -67,20 +111,8 @@ export function bleedColours(feed: Feed[], hexes: string[], total: number, step:
   for (let s = 0; s < samples; s++) {
     const used = s * step;
     while (current + 1 < feed.length && feed[current + 1].used <= used) current++;
-    // Walk back through earlier colours. `room` is the share not yet claimed by a newer one.
-    const mix = [0, 0, 0];
-    let room = 1;
-    for (let i = current; i >= 0; i--) {
-      const since = used - feed[i].used;
-      const left = i === 0 || since > FORGOTTEN ? 0 : oldColourLeft(since);
-      // arrived(i) = 1 - left(i); this colour's share is arrived(i) minus what newer colours took.
-      const share = Math.max(0, 1 - left - (1 - room));
-      const a = absorb[feed[i].colour];
-      for (let c = 0; c < 3; c++) mix[c] += share * a[c];
-      room -= share;
-      if (room <= 1e-6) break;
-    }
-    for (let c = 0; c < 3; c++) out[s * 3 + c] = 1 + mix[c] - Math.sqrt(mix[c] * mix[c] + 2 * mix[c]);
+    const mix = mixAt(feed, current, used, absorb);
+    for (let c = 0; c < 3; c++) out[s * 3 + c] = reflectance(mix[c]);
   }
   return out;
 }

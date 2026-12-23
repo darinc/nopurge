@@ -46,8 +46,9 @@
       </fieldset>
 
       <fieldset>
-        <legend>Change colour every</legend>
-        <div class="every"><input type="range" id="every" min="1" max="30" value="3" aria-label="Layers per colour"><output id="every-out" for="every"></output></div>
+        <legend>Linger</legend>
+        <div class="linger"><input type="range" id="linger" min="0" max="30" value="0" aria-label="Extra layers each colour stays" aria-describedby="linger-hint"><output id="linger-out" for="linger"></output></div>
+        <p class="hint" id="linger-hint">How long each colour stays once it has come through. With none, it moves straight on to the next.</p>
       </fieldset>
 
       <dl id="stats"></dl>

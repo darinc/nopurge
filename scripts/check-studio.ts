@@ -3,6 +3,8 @@
 //   node scripts/check-studio.ts project.3mf                 a Studio project
 //   node scripts/check-studio.ts bird --settings project.3mf a sample shape, with that project's settings
 //
+// --linger 3 keeps each colour for 3 more layers after it has arrived.
+//
 // Studio's command line does not fill in named presets the way its window does, so samples need
 // the settings of a real X1 Carbon project.
 
@@ -21,7 +23,7 @@ const STUDIO = '/Applications/BambuStudio.app/Contents/MacOS/BambuStudio';
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    settings: { type: 'string' }, every: { type: 'string', default: '3' }, out: { type: 'string' },
+    settings: { type: 'string' }, linger: { type: 'string', default: '0' }, out: { type: 'string' },
     colours: { type: 'string', default: '#F0684A,#141414,#F5F1E6,#141414' },
   },
 });
@@ -40,7 +42,7 @@ let t = performance.now();
 const est = estimate(wasm, project.parts, project.settings);
 const estimateSeconds = (performance.now() - t) / 1000;
 const { spools, order } = spoolsFor(values.colours.split(','));
-const swaps = planSwaps(est.tops.length, order, Number(values.every));
+const swaps = planSwaps(est.starts, order, spools, Number(values.linger));
 const bytes = writeProject(project, spools, swaps, est.tops);
 
 const dir = values.out ?? mkdtempSync(join(tmpdir(), 'nopurge-'));
@@ -95,8 +97,9 @@ for (const k of ['walls', 'solid', 'sparse'] as const)
   console.log(`  ${k.padEnd(7)} ${est[k].toFixed(0)} vs ${real[k].toFixed(0)} mm (${percent(est[k], real[k])})`);
 console.log(`  not estimated: ${Object.entries(other).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') || 'nothing'}`);
 const bands: number[] = [];
-for (let i = 0; i < mm.length; i += +values.every) {
-  const end = Math.min(i + +values.every, mm.length);
+const edges = [0, ...swaps.map((s) => s.layer), mm.length];
+for (let b = 0; b + 1 < edges.length; b++) {
+  const i = edges[b], end = edges[b + 1];
   bands.push(Math.abs((est.starts[end] - est.starts[i]) / (starts[end] - starts[i]) - 1) * 100);
 }
 bands.sort((a, b) => a - b);
