@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nopurge: colour bands that bleed</title>
+  <meta name="description" content="Turn a single-colour 3D model into a multi-colour print with bleeding bands and no purge waste. Preview it in your browser, print it from Bambu Studio.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x2='0' y2='1'><stop offset='.2' stop-color='%23d4382a'/><stop offset='.45' stop-color='%23141414'/><stop offset='.6' stop-color='%23141414'/><stop offset='.85' stop-color='%23a8c6ee'/></linearGradient></defs><rect width='32' height='32' rx='7' fill='url(%23g)'/></svg>">
+</head>
+<body>
+  <main>
+    <section class="stage" aria-label="Preview">
+      <canvas id="view" tabindex="0" aria-label="3D preview of the print. Drag to turn it, scroll to zoom."></canvas>
+      <p id="caption" class="caption"></p>
+      <div id="busy" class="busy" role="status" hidden><span id="busy-text"></span><progress id="busy-bar" max="1"></progress></div>
+      <p id="error" class="error" role="alert" hidden></p>
+      <figure class="strand">
+        <canvas id="strand" height="28" aria-hidden="true"></canvas>
+        <figcaption><span>First layer</span><span>The filament as it leaves the nozzle</span><span>Last layer</span></figcaption>
+      </figure>
+    </section>
+
+    <form class="panel" id="panel">
+      <header>
+        <h1>nopurge</h1>
+        <p>Change filament without purging, and let the colours bleed into each other.</p>
+      </header>
+
+      <fieldset>
+        <legend>Model</legend>
+        <label class="file"><input type="file" id="file" accept=".stl,.3mf"><span>Choose an STL or 3MF</span></label>
+        <p class="hint">Or drop one anywhere on the page. It stays on your computer.</p>
+        <div class="samples" id="samples"><span>Samples</span>
+          <button type="button" data-sample="creature">Creature</button><button type="button" data-sample="vase">Vase</button><button type="button" data-sample="dome">Dome</button>
+        </div>
+        <label class="row" id="height-row">Layer height
+          <select id="height"><option value="0.12">0.12 mm</option><option value="0.16">0.16 mm</option><option value="0.20" selected>0.20 mm</option></select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Colours, in printing order</legend>
+        <ol id="colours"></ol>
+        <button type="button" id="add" class="quiet">Add a colour</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Change colour every</legend>
+        <div class="every"><input type="range" id="every" min="1" max="30" value="5" aria-label="Layers per colour"><output id="every-out" for="every"></output></div>
+      </fieldset>
+
+      <dl id="stats"></dl>
+      <p id="advice" class="advice" hidden></p>
+
+      <button type="submit" id="download" class="primary" disabled>Download for Bambu Studio</button>
+
+      <details id="howto">
+        <summary>How to print it</summary>
+        <ol>
+          <li>Open the file in Bambu Studio. It's set up for an X1 Carbon with a 0.4 mm nozzle and an AMS.</li>
+          <li>Slice it. The layer slider should show your colour changes, with no prime tower.</li>
+          <li>Press Print and match each colour to its AMS slot.</li>
+        </ol>
+      </details>
+
+      <footer>
+        <p>The preview is approximate. It's based on one test print on one X1 Carbon, and other printers will bleed differently.</p>
+        <p><a href="https://github.com/darinc/nopurge">Source on GitHub</a>, MIT licence. Not affiliated with Bambu Lab.</p>
+      </footer>
+    </form>
+  </main>
+  <div id="drop" class="drop" hidden>Drop your STL or 3MF</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

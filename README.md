@@ -4,6 +4,8 @@ Print multi-colour models without purging, and let the colours bleed into each o
 
 When an AMS changes filament, the printer normally flushes the old colour into a tower or down the chute. Turn that off and the old colour washes out into the model instead, leaving soft-edged bands. nopurge takes a single-colour model, changes colour every few layers, shows you roughly how it will look, and gives you a project to slice and print in Bambu Studio.
 
+![A twisted vase with bleeding bands of red, black, green and blue, next to the colour controls](docs/preview.png)
+
 Everything runs in your browser. Your model is never uploaded.
 
 **Status:** first version, in progress. It works with a Bambu Lab X1 Carbon, an AMS and a 0.4 mm nozzle.
@@ -28,7 +30,8 @@ Filament use on the sample shapes and one real model lands within 2% of Bambu St
 ```bash
 npm install
 npm run dev
-npm test
+npm test             # the core
+npm run test:page    # the page, in a real browser
 ```
 
 `npm run check:studio -- vase --settings project.3mf` slices the result with Bambu Studio on a Mac and checks that it makes exactly the colour changes nopurge asked for. `project.3mf` is any X1 Carbon project of yours.

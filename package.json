@@ -6,12 +6,14 @@
     "test": "tsc && node --test test/*.test.ts",
     "dev": "vite",
     "build": "tsc && vite build",
-    "check:studio": "node scripts/check-studio.ts"
+    "check:studio": "node scripts/check-studio.ts",
+    "test:page": "vite build && playwright test"
   },
   "author": "Darin Chambers",
   "license": "MIT",
   "type": "module",
   "dependencies": {
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
     "fflate": "^0.8.4",
     "manifold-3d": "^4.0.0",
     "three": "^0.188.0"

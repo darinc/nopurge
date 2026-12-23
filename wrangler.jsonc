@@ -1,0 +1,18 @@
+{
+  // Static-assets-only Worker serving the site at https://v4.io/nopurge/.
+  // ./deploy.sh builds dist/ and stages it under .deploy/nopurge/, so the asset paths match
+  // the URL path and no Worker script has to strip a prefix.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nopurge",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./.deploy"
+  },
+  // Declaring "routes" switches workers.dev off unless it is set explicitly. Keep it.
+  "workers_dev": true,
+  // More specific than the v4.io landing page's `v4.io/*`, so this one wins. The asset router
+  // redirects the bare `/nopurge` to `/nopurge/`, which the relative asset URLs need.
+  "routes": [
+    { "pattern": "v4.io/nopurge*", "zone_name": "v4.io" }
+  ]
+}

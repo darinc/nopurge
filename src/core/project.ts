@@ -243,6 +243,11 @@ export function projectFromStl(mesh: Mesh, name: string, height: StlHeight): Pro
     filament_ids: ['GFA00'],
     filament_type: ['PLA'],
     filament_colour: ['#FFFFFF'],
+    filament_diameter: ['1.75'],
+    // The preset has one set of values per nozzle type. Studio rejects the whole project if
+    // these two lists don't cover every filament.
+    filament_self_index: ['1', '1'],
+    filament_extruder_variant: ['Direct Drive Standard', 'Direct Drive High Flow'],
     nozzle_diameter: ['0.4'],
     layer_height: height,
     different_settings_to_system: ['', '', ''],
